@@ -119,5 +119,14 @@ func createSingleRuleDetector(r *config.Rule) *detect.Detector {
 			logging.Fatal().Err(err).Msg("invalid global allowlist")
 		}
 	}
-	return detect.NewDetector(cfg)
+
+	// Translate legacy allowlists/entropy/tokenEfficiency into CEL expressions
+	// and compile them so filtering works during validation.
+	if err := cfg.TranslateLegacyFilters(); err != nil {
+		logging.Fatal().Err(err).Msg("failed to translate legacy filters")
+	}
+	// NewDetector calls NewDetectorContext which compiles CEL filters,
+	// so we don't need a separate compilation step.
+	d := detect.NewDetector(cfg)
+	return d
 }
